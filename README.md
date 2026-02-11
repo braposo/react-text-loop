@@ -85,6 +85,35 @@ each node.
 <TextLoop children={["Trade faster", "Increase sales", "Stock winners", "Price perfectly"]} />;
 ```
 
+## Internationalization
+
+You can render translated strings by passing a language code and a translations map. When a translation for a given key is missing, the component falls back to the original string.
+
+```jsx
+import TextLoop from "react-text-loop";
+
+const translations = {
+    en: {
+        trade: "Trade faster",
+        increase: "Increase sales",
+    },
+    zh: {
+        trade: "交易更快",
+        increase: "提高销售",
+    },
+    es: {
+        trade: "Comercia más rápido",
+        increase: "Aumenta ventas",
+    },
+};
+
+// Using string keys so translations can be applied
+<TextLoop lang="zh" translations={translations} children={["trade", "increase"]} />;
+
+// If a translation key is missing, TextLoop will fall back to the original value
+<TextLoop lang="es" translations={translations} children={["unknown", "trade"]} />;
+```
+
 ## Examples
 
 ### Fast transition
