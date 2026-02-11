@@ -8,6 +8,7 @@ import {
 import cxs from "cxs";
 import isEqual from "react-fast-compare";
 import { requestTimeout, clearRequestTimeout, RequestTimeout } from "../utils";
+import { LanguageCode } from "../types";
 
 type Props = {
     children?: (JSX.Element | string)[];
@@ -23,6 +24,9 @@ type Props = {
     noWrap: boolean;
     className?: string;
     onChange?: Function;
+    // i18n support
+    lang?: string;
+    translations?: Record<string, Record<string, string>>;
 };
 
 type State = {
@@ -54,7 +58,7 @@ class TextLoop extends React.PureComponent<Props, State> {
 
     constructor(props: Props) {
         super(props);
-        const elements = React.Children.toArray(props.children);
+        const elements = this.getElementsFromProps(props);
 
         this.state = {
             elements,
@@ -80,7 +84,7 @@ class TextLoop extends React.PureComponent<Props, State> {
     }
 
     componentDidUpdate(prevProps: Props, prevState: State): void {
-        const { interval, children, delay } = this.props as Props;
+        const { interval, children, delay, lang, translations } = this.props as Props;
         const { currentWordIndex } = this.state;
 
         const currentInterval = Array.isArray(interval)
@@ -109,10 +113,15 @@ class TextLoop extends React.PureComponent<Props, State> {
             }
         }
 
-        if (!isEqual(prevProps.children, children)) {
+        const childrenChanged = !isEqual(prevProps.children, children);
+        const langChanged = prevProps.lang !== lang;
+        const translationsChanged = !isEqual(prevProps.translations, translations);
+
+        if (childrenChanged || langChanged || translationsChanged) {
             // eslint-disable-next-line react/no-did-update-set-state
             this.setState({
-                elements: React.Children.toArray(children),
+                elements: this.getElementsFromProps(this.props),
+                currentEl: this.getElementsFromProps(this.props)[this.state.currentWordIndex] ?? undefined,
             });
         }
     }
@@ -236,6 +245,27 @@ class TextLoop extends React.PureComponent<Props, State> {
                 },
             },
         ];
+    }
+
+    // Helper to compute elements with optional translations
+    getElementsFromProps(props: Props): (JSX.Element | string)[] {
+        const rawElements = React.Children.toArray(props.children ?? []);
+        const { lang, translations } = props;
+
+        if (!translations || !lang) {
+            return rawElements as (JSX.Element | string)[];
+        }
+
+        const pack = translations[lang as LanguageCode];
+        return rawElements.map((el) => {
+            if (typeof el === "string") {
+                const translated = pack && Object.prototype.hasOwnProperty.call(pack, el)
+                    ? pack[el]
+                    : el;
+                return translated;
+            }
+            return el as JSX.Element;
+        });
     }
 
     render(): JSX.Element {

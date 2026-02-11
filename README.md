@@ -47,6 +47,41 @@ class App extends Component {
 }
 ```
 
+### Internationalization
+
+You can provide language-specific translations for string children via the `lang` and `translations` props. When a translation for the current language is provided, it will be used; otherwise, the original string value is displayed.
+
+```jsx
+import TextLoop from "react-text-loop";
+
+const translations = {
+    en: {
+        "First item": "First item",
+        "Second item": "Second item",
+    },
+    zh: {
+        "First item": "第一项",
+        "Second item": "第二项",
+    },
+    es: {
+        "First item": "Primera",
+        "Second item": "Segunda",
+    },
+};
+
+export default function Example() {
+    return (
+        <h2>
+            <TextLoop lang="zh" translations={translations}>
+                {"First item"}
+                {"Second item"}
+            </TextLoop>
+            {" "}and something else.
+        </h2>
+    );
+}
+```
+
 ### Props
 
 | Prop           | Type            | Default                           | Definition                                                                                                                                    |
