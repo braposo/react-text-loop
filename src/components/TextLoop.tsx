@@ -23,6 +23,9 @@ type Props = {
     noWrap: boolean;
     className?: string;
     onChange?: Function;
+    // i18n additions
+    lang?: string;
+    translations?: Record<string, Record<string, string>>;
 };
 
 type State = {
@@ -54,7 +57,15 @@ class TextLoop extends React.PureComponent<Props, State> {
 
     constructor(props: Props) {
         super(props);
-        const elements = React.Children.toArray(props.children);
+        const baseElements = React.Children.toArray(props.children) as (
+            JSX.Element | string
+        )[];
+
+        const elements = this.applyTranslations(
+            baseElements,
+            props.lang,
+            props.translations
+        );
 
         this.state = {
             elements,
@@ -109,10 +120,19 @@ class TextLoop extends React.PureComponent<Props, State> {
             }
         }
 
-        if (!isEqual(prevProps.children, children)) {
+        // Update elements when children, lang, or translations change
+        if (
+            !isEqual(prevProps.children, children) ||
+            prevProps.lang !== this.props.lang ||
+            !isEqual(prevProps.translations, this.props.translations)
+        ) {
             // eslint-disable-next-line react/no-did-update-set-state
             this.setState({
-                elements: React.Children.toArray(children),
+                elements: this.applyTranslations(
+                    React.Children.toArray(children) as (JSX.Element | string)[],
+                    this.props.lang,
+                    this.props.translations
+                ),
             });
         }
     }
@@ -130,6 +150,25 @@ class TextLoop extends React.PureComponent<Props, State> {
         if (this.tickDelay != null) {
             clearRequestTimeout(this.tickDelay);
         }
+    }
+
+    // Map strings through translations when available; keep JSX elements intact
+    applyTranslations(
+        elements: (JSX.Element | string | undefined)[],
+        lang?: string,
+        translations?: Record<string, Record<string, string>>
+    ): (JSX.Element | string | undefined)[] {
+        if (!lang || !translations) {
+            return elements;
+        }
+        const pack = translations[lang] || {};
+        return elements.map(el => {
+            if (typeof el === "string") {
+                const translated = pack[el];
+                return translated != null ? translated : el;
+            }
+            return el;
+        });
     }
 
     // Fade out animation
